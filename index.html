@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Game DispatcherX — Cloud Gaming</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a24;
+      --card-hover: #1e2533;
+      --accent: #00e676;
+      --accent-dark: #00b259;
+      --gfn: #76b900;
+      --pro: #ffab00;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #262f40;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    /* Top Bar */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; background: rgba(11, 14, 20, 0.95);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .avatar-badge {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--card);
+      display: grid; place-items: center; font-size: 20px; border: 1px solid var(--border);
+    }
+    .user-info h1 { font-size: 15px; font-weight: 700; }
+    .user-info p { font-size: 11px; color: var(--accent); font-weight: 600; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .pill-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill-btn.green { background: rgba(0, 230, 118, 0.15); color: var(--accent); border-color: var(--accent); }
+
+    /* Hero Banner */
+    .hero {
+      margin: 14px 16px; padding: 18px; border-radius: 16px;
+      background: linear-gradient(135deg, #162238 0%, #0f172a 60%, #112a1e 100%);
+      border: 1px solid var(--border);
+    }
+    .hero-tag { font-size: 10px; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 6px; }
+    .hero h2 { font-size: 22px; margin-bottom: 6px; }
+    .hero p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+    .hero-btns { display: flex; gap: 10px; }
+    .btn-primary {
+      background: var(--accent); color: #051b0e; border: none; padding: 10px 16px;
+      border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+
+    /* Search & Filter Tabs */
+    .controls { padding: 0 16px; margin-bottom: 14px; }
+    .search-box {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 10px;
+    }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      white-space: nowrap; padding: 8px 13px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border); cursor: pointer;
+    }
+    .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    /* Game Grid */
+    .status-bar { padding: 0 16px 10px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px; padding: 0 16px;
+    }
+    .game-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .game-thumb {
+      height: 105px; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px; background: linear-gradient(160deg, #1e293b, #0f172a); position: relative;
+    }
+    .badge {
+      align-self: flex-start; font-size: 10px; font-weight: 800; padding: 3px 7px;
+      border-radius: 6px; text-transform: uppercase;
+    }
+    .badge.gfn { background: rgba(118, 185, 0, 0.2); color: #9ae619; border: 1px solid #76b900; }
+    .badge.web { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7; }
+    .badge.pro { background: rgba(255, 171, 0, 0.2); color: #ffab00; border: 1px solid #ffab00; }
+    .game-emoji { font-size: 32px; align-self: flex-end; }
+    .game-body { padding: 10px; }
+    .game-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; line-height: 1.25; }
+    .game-meta { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+    .play-card-btn {
+      width: 100%; padding: 9px; border-radius: 8px; border: none; font-weight: 700;
+      font-size: 12px; cursor: pointer; background: #232c3d; color: var(--text);
+    }
+    .play-card-btn.ready { background: var(--accent); color: #051b0e; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 420px; padding: 18px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-header h3 { font-size: 17px; }
+    .close-btn { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+    .modal p { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 14px; }
+
+    /* Player Overlay (for Play Inside App games) */
+    .player-modal { max-width: 100%; height: 92vh; display: flex; flex-direction: column; padding: 10px; }
+    .player-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; }
+    .player-frame { flex: 1; width: 100%; border: none; border-radius: 10px; background: #000; }
+
+    /* Avatar Picker & Packs */
+    .avatar-grid { display: flex; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
+    .av-opt {
+      font-size: 22px; padding: 8px 12px; border-radius: 10px; background: var(--bg);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .av-opt.selected { border-color: var(--accent); background: rgba(0, 230, 118, 0.15); }
+    .pack-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .pack-price { font-weight: 800; color: var(--accent); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="avatar-badge" id="userAvatar">🎮</div>
+      <div class="user-info">
+        <h1 id="userName">Player_X</h1>
+        <p id="userStats">LVL 1 • 0 XP</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn green" onclick="watchRewardAd('bonus')">🎁 +2m Ad</button>
+      <button class="pill-btn" onclick="openModal('proModal')"><span id="minsDisplay">4</span> Mins +</button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-tag">FEATURED • PRO SERVER 🟢 28ms LOW LATENCY</div>
+    <h2>EA Sports FC 27 & AAA Cloud</h2>
+    <p>Console-grade cloud streaming on mobile. Includes 4-minute free trial & instant GeForce NOW / Xbox Cloud handoff!</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="launchGameByTitle('Fortnite')">▶ Play Now</button>
+      <button class="btn-secondary" onclick="openModal('profileModal')">👤 Customize</button>
+    </div>
+  </section>
+
+  <!-- Search & Tabs -->
+  <div class="controls">
+    <input type="text" id="searchInput" class="search-box" placeholder="Search 2,000+ cloud games..." oninput="renderGames()" />
+    <div class="tabs">
+      <button class="tab active" onclick="setFilter('all', this)">🔥 All Games</button>
+      <button class="tab" onclick="setFilter('web', this)">⚡ Play Inside App</button>
+      <button class="tab" onclick="setFilter('pro', this)">👑 Pro Cloud</button>
+      <button class="tab" onclick="setFilter('gfn', this)">☁ GeForce NOW</button>
+    </div>
+  </div>
+
+  <!-- Status & Grid -->
+  <div class="status-bar">
+    <span id="catalogStatus">Loaded Instant Cloud Catalog</span>
+    <span id="gameCount">0 games</span>
+  </div>
+  <div class="grid" id="gameGrid"></div>
+
+  <!-- Ad Unlock Modal -->
+  <div class="modal-backdrop" id="adModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🎬 Watch Ad to Unlock Game</h3>
+        <button class="close-btn" onclick="closeModal('adModal')">✕</button>
+      </div>
+      <p id="adPromptText">Support Game DispatcherX for $0! Watch a short sponsor ad to unlock your cloud game launch.</p>
+      <button class="btn-primary" style="width:100%;" id="confirmAdBtn" onclick="triggerAdAndLaunch()">▶ Watch Ad & Launch Game</button>
+    </div>
+  </div>
+
+  <!-- In-App WebGL Player Modal -->
+  <div class="modal-backdrop" id="playerModal">
+    <div class="modal player-modal">
+      <div class="player-top">
+        <strong id="playingTitle" style="font-size:14px;">Playing Game</strong>
+        <div style="display:flex; gap:8px;">
+          <button class="pill-btn" id="fullTabBtn">↗ Full Tab</button>
+          <button class="pill-btn" onclick="closePlayer()">✕ Exit</button>
+        </div>
+      </div>
+      <iframe id="gameIframe" class="player-frame" allowfullscreen allow="gamepad; fullscreen; autoplay"></iframe>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Gamer Profile</h3>
+        <button class="close-btn" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <p>Customize your Gamer Tag and Avatar. Earn +25 XP every time you launch a game!</p>
+      <input type="text" id="tagInput" class="search-box" placeholder="Enter new Gamer Tag..." />
+      <div class="avatar-grid">
+        <button class="av-opt selected" onclick="selectAvatar(this)">🎮</button>
+        <button class="av-opt" onclick="selectAvatar(this)">🔥</button>
+        <button class="av-opt" onclick="selectAvatar(this)">⚽</button>
+        <button class="av-opt" onclick="selectAvatar(this)">🏎</button>
+        <button class="av-opt" onclick="selectAvatar(this)">👾</button>
+        <button class="av-opt" onclick="selectAvatar(this)">👑</button>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+
+  <!-- Pro Server Playtime Modal -->
+  <div class="modal-backdrop" id="proModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Pro Server Playtime</h3>
+        <button class="close-btn" onclick="closeModal('proModal')">✕</button>
+      </div>
+      <p>Payments (MTN MoMo, Airtel Money & USD) are launching soon—enjoy unlimited <strong>Play Inside App</strong> & <strong>GeForce NOW</strong> games meanwhile!</p>
+      <div class="pack-card">
+        <div>
+          <strong>30 Minutes Quick Match</strong>
+          <div style="font-size:11px; color:var(--muted);">Pro GPU Queue</div>
+        </div>
+        <div class="pack-price">ZMW 15 / $0.60</div>
+      </div>
+      <div class="pack-card">
+        <div>
+          <strong>1 Hour Full Session</strong>
+          <div style="font-size:11px; color:var(--muted);">Priority Low Latency</div>
+        </div>
+        <div class="pack-price">ZMW 25 / $1.00</div>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="closeModal('proModal')">Play Free Games Now</button>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR MONETAG / ADSTERRA DIRECT AD LINK INSIDE THE QUOTES:
+    const REWARDED_AD_LINK = "";
+
+    const FALLBACK_GAMES = [
+      { title: "Fortnite (Free Cloud)", type: "gfn", store: "Xbox Cloud / GFN", emoji: "🪂", url: "https://xbox.com" },
+      { title: "Apex Legends", type: "gfn", store: "GeForce NOW", emoji: "🔫", url: "https://geforcenow.com" },
+      { title: "Counter-Strike 2", type: "gfn", store: "GeForce NOW", emoji: "💣", url: "https://geforcenow.com" },
+      { title: "EA Sports FC 27 (Pro)", type: "pro", store: "Pro Cloud VM", emoji: "⚽", url: "https://geforcenow.com" },
+      { title: "Grand Theft Auto V (Pro)", type: "pro", store: "Pro Cloud VM", emoji: "🚔", url: "https://geforcenow.com" },
+      { title: "Cyberpunk 2077", type: "gfn", store: "GeForce NOW", emoji: "🦾", url: "https://geforcenow.com" },
+      { title: "Genshin Impact", type: "gfn", store: "GeForce NOW", emoji: "⚔️", url: "https://geforcenow.com" },
+      { title: "Destiny 2", type: "gfn", store: "GeForce NOW", emoji: "🚀", url: "https://geforcenow.com" },
+      { title: "Rocket League", type: "gfn", store: "GeForce NOW", emoji: "🏎️", url: "https://geforcenow.com" },
+      { title: "Call of Duty: Warzone", type: "gfn", store: "GeForce NOW", emoji: "🎖️", url: "https://geforcenow.com" },
+      { title: "HexGL 3D Racing", type: "web", store: "Instant WebGL", emoji: "🛸", url: "https://bkcore.com" },
+      { title: "Slow Roads 3D Drive", type: "web", store: "Instant WebGL", emoji: "🛣️", url: "https://slowroads.io" }
+    ];
+
+    let allGames = [...FALLBACK_GAMES];
+    let currentFilter = "all";
+    let pendingGame = null;
+    let adMode = "game";
+
+    let userState = JSON.parse(localStorage.getItem("gdx_user")) || {
+      name: "Player_X",
+      avatar: "🎮",
+      xp: 0,
+      mins: 4
+    };
+
+    function updateHeaderUI() {
+      const level = Math.floor(userState.xp / 100) + 1;
+      document.getElementById("userName").textContent = userState.name;
+      document.getElementById("userAvatar").textContent = userState.avatar;
+      document.getElementById("userStats").textContent = `LVL ${level} • ${userState.xp} XP`;
+      document.getElementById("minsDisplay").textContent = userState.mins;
+      localStorage.setItem("gdx_user", JSON.stringify(userState));
+    }
+
+    async function loadNvidiaCatalog() {
+      const statusEl = document.getElementById("catalogStatus");
+      statusEl.textContent = "Syncing NVIDIA GeForce NOW list...";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+      try {
+        const res = await fetch("https://nvidiagrid.net", {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error("Network error");
+
+        const data = await res.json();
+        const existingTitles = new Set(allGames.map(g => g.title.toLowerCase()));
+
+        const nvidiaItems = data.slice(0, 150)
+          .filter(item => item.title && !existingTitles.has(item.title.toLowerCase()))
+          .map(item => ({
+            title: item.title,
+            type: "gfn",
+            store: item.store || "GeForce NOW",
+            emoji: "☁️",
+            url: "https://geforcenow.com"
+          }));
+
+        allGames = [...allGames, ...nvidiaItems];
+        statusEl.textContent = "🟢 Live GeForce NOW Catalog Synced";
+        renderGames();
+      } catch (err) {
+        statusEl.textContent = "🟢 Instant Cloud Catalog Ready";
+      }
+    }
+
+    function setFilter(filter, btnEl) {
+      currentFilter = filter;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderGames();
+    }
+
+    function renderGames() {
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const grid = document.getElementById("gameGrid");
+
+      const filtered = allGames.filter(g => {
+        const matchesTab = currentFilter === "all" || g.type === currentFilter;
+        const matchesSearch = g.title.toLowerCase().includes(query) || g.store.toLowerCase().includes(query);
+        return matchesTab && matchesSearch;
+      });
+
+      document.getElementById("gameCount").textContent = `${filtered.length} games`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="color:var(--muted); grid-column:1/-1; text-align:center; padding:24px;">No games matched your search.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((game, idx) => {
+        const badgeLabel = game.type === "web" ? "⚡ Inside App" : (game.type === "pro" ? "👑 Pro Cloud" : "☁ GeForce NOW");
+        return `
+          <div class="game-card">
+            <div class="game-thumb">
+              <span class="badge ${game.type}">${badgeLabel}</span>
+              <span class="game-emoji">${game.emoji}</span>
+            </div>
+            <div class="game-body">
+              <div class="game-title">${game.title}</div>
+              <div class="game-meta">${game.store}</div>
+              <button class="play-card-btn ready" onclick="requestGameLaunch(${idx})">▶ Watch Ad & Play</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      window.currentFilteredList = filtered;
+    }
+
+    function requestGameLaunch(filteredIdx) {
+      pendingGame = window.currentFilteredList[filteredIdx];
+      adMode = "game";
+      document.getElementById("adPromptText").textContent =
+        `Watch a quick sponsor ad to unlock "${pendingGame.title}" (+25 XP) on ${pendingGame.store}.`;
+      openModal("adModal");
+    }
+
+    function launchGameByTitle(titlePart) {
+      const foundIdx = (window.currentFilteredList || allGames).findIndex(g =>
+        g.title.toLowerCase().includes(titlePart.toLowerCase())
+      );
+      if (foundIdx !== -1) {
+        requestGameLaunch(foundIdx);
+      } else {
+        window.open("https://geforcenow.com", "_blank");
+      }
+    }
+
+    function watchRewardAd(mode) {
+      adMode = mode;
+      document.getElementById("adPromptText").textContent =
+        "Watch a quick sponsor ad to earn +2 Pro Minutes and +25 XP!";
+      openModal("adModal");
+    }
+
+    function triggerAdAndLaunch() {
+      if (REWARDED_AD_LINK && REWARDED_AD_LINK.startsWith("http")) {
+        window.open(REWARDED_AD_LINK, "_blank");
+      }
+
+      userState.xp += 25;
+
+      if (adMode === "bonus") {
+        userState.mins += 2;
+        updateHeaderUI();
+        closeModal("adModal");
+        alert("🎉 +2 Pro Minutes & +25 XP added!");
+        return;
+      }
+
+      updateHeaderUI();
+      closeModal("adModal");
+
+      if (!pendingGame) return;
+
+      if (pendingGame.type === "web") {
+        document.getElementById("playingTitle").textContent = pendingGame.title;
+        document.getElementById("gameIframe").src = pendingGame.url;
+        document.getElementById("fullTabBtn").onclick = () => window.open(pendingGame.url, "_blank");
+        openModal("playerModal");
+      } else {
+        window.open(pendingGame.url, "_blank");
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function closePlayer() {
+      document.getElementById("gameIframe").src = "about:blank";
+      closeModal("playerModal");
+    }
+
+    function selectAvatar(el) {
+      document.querySelectorAll(".av-opt").forEach(a => a.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    function saveProfile() {
+      const newTag = document.getElementById("tagInput").value.trim();
+      const selectedAv = document.querySelector(".av-opt.selected");
+      if (newTag) userState.name = newTag;
+      if (selectedAv) userState.avatar = selectedAv.textContent;
+      updateHeaderUI();
+      closeModal("profileModal");
+    }
+
+    updateHeaderUI();
+    renderGames();
+    loadNvidiaCatalog();
+  </script>
+</body>
+</html>
